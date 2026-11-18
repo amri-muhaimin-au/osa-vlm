@@ -1,0 +1,20 @@
+# Results and caches (large, created by the runs)
+experiments/
+outputs/
+*.pt
+*.pth
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+trace_out/
+trace_cache/

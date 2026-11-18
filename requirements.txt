@@ -1,0 +1,14 @@
+# Python 3.12, one CUDA GPU (24 GB is enough).
+# Install PyTorch first, for your CUDA version, e.g. CUDA 12.4:
+#   pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+# then:
+#   pip install -r requirements.txt
+torch==2.6.0
+torchvision==0.21.0
+transformers==4.57.1
+tokenizers==0.22.2
+huggingface_hub==0.36.2
+safetensors==0.8.0
+numpy==2.5.2
+pillow==12.3.0
+scikit-learn>=1.4
