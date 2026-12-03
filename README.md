@@ -65,11 +65,9 @@ python summarize.py                                   # all runs
 python summarize.py experiments/<run folder>          # one run, with every pair
 ```
 
-A run can take many hours, so use `tmux` or `screen`. If a run stops, the same command resumes it: the pairs that already have a json result are skipped, and the remaining pairs give the same results as an uninterrupted run, because every pair resets its own seeds.
+The source LoRA and the anchors are cached in `outputs/cl` and reused by all pairs with the same source domain.
 
-The source LoRA and the anchors are computed once per (dataset, source domain, seed, task) and cached in `outputs/cl` (`CACHE_ROOT`); all pairs with the same source domain reuse them. The first run of a source domain is therefore slower.
-
-Single pairs or seeds can be run with `main.py` directly, e.g.
+One pair:
 
 ```bash
 python main.py --dataset Office31 --pairs amazon-dslr --seed 0 --runs 1 --out_dir experiments/test
