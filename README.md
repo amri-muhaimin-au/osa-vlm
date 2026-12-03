@@ -133,7 +133,7 @@ Target labels are used only for these test metrics.
 ```bibtex
 @article{osavlm,
   title  = {Source-Free Cross-Domain Continual Learning via Orthogonal Sharpness-Aware Vision Language Models},
-  author = {Muhaimin, Amri and Pratama, Mahardhika and Arigusti, Rizal Hamdan},
+  author = {Muhaimin, Amri and Pratama, Mahardhika and Arigusti, Rizal Hamdan and Wibirama, Sunu},
   note   = {Under review},
   year   = {2026}
 }
