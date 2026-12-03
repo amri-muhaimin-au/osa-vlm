@@ -45,7 +45,7 @@ def run_pair(args, seed, s, t):
     test_loaders = [tgt.loader(tgt.test_idx[j], workers=args.workers) for j in range(n_tasks)]
     cache = (Path(args.cache_root).expanduser() / args.dataset / s / f"seed{seed}"
              / f"difflora_r{args.r}_ep{args.source_epochs}_lr{args.source_lr}_ipc{args.ipc}_it{args.recover_iters}")
-    acc, routing = np.zeros((n_tasks, n_tasks)), np.zeros((n_tasks, n_tasks))
+    acc, routing, oracle = np.zeros((n_tasks, n_tasks)), np.zeros((n_tasks, n_tasks)), np.zeros((n_tasks, n_tasks))
     seen, stats = [], []
 
     for i in range(n_tasks):
@@ -75,23 +75,25 @@ def run_pair(args, seed, s, t):
         log(f"  task bank {i}: {stats[-1]['n']} target train images | Ledoit-Wolf shrinkage {stats[-1]['shrinkage']:.3f}")
 
         for j in range(i + 1):
-            acc[i, j], routing[i, j] = evaluate(model, test_loaders[j], j, TASKS, seen, bank)
-            print(f"[{s} → {t}] Task {j}: accuracy {acc[i, j] * 100:.2f}% | routing {routing[i, j] * 100:.1f}%",
-                  flush=True)
+            acc[i, j], routing[i, j], oracle[i, j] = evaluate(model, test_loaders[j], j, TASKS, seen, bank)
+            print(f"[{s} → {t}] Task {j}: accuracy {acc[i, j] * 100:.2f}% | routing {routing[i, j] * 100:.1f}% | "
+                  f"oracle {oracle[i, j] * 100:.2f}%", flush=True)
 
-    final, final_route = float(acc[-1].mean()), float(routing[-1].mean())
+    final, final_route, final_oracle = float(acc[-1].mean()), float(routing[-1].mean()), float(oracle[-1].mean())
     forget, forget_t = forgetting(acc)
     print(f"\nFinal Target Accuracy Matrix:\n{acc}")
     print(f"\nFinal Average Target Accuracy: {final * 100:.2f}%")
     print(f"Final Average Routing Accuracy: {final_route * 100:.2f}%")
+    print(f"Final Average Oracle Accuracy (task identifier given, analysis only): {final_oracle * 100:.2f}%")
     print(f"Average Target Forgetting: {forget:.4f}", flush=True)
 
     out = Path(args.out_dir) / "results" / args.dataset / "json"
     out.mkdir(parents=True, exist_ok=True)
     with open(out / f"seed{seed}_{s}_to_{t}.json", "w") as f:
         json.dump({"seed": seed, "source": s, "target": t, "args": vars(args), "final_acc": final,
-                   "final_routing": final_route, "forgetting": forget, "forgetting_per_task": forget_t,
-                   "results": acc.tolist(), "routing": routing.tolist()}, f, indent=2)
+                   "final_routing": final_route, "final_acc_oracle": final_oracle, "forgetting": forget,
+                   "forgetting_per_task": forget_t, "results": acc.tolist(), "routing": routing.tolist(),
+                   "results_oracle": oracle.tolist()}, f, indent=2)
 
 
 if __name__ == "__main__":

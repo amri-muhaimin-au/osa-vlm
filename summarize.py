@@ -19,8 +19,14 @@ for folder in folders:
     full = [np.mean(v) for v in by_seed.values() if len(v) == n_pairs]
     route = np.mean([d["final_routing"] for d in res]) * 100
     forget = np.mean([d["forgetting"] for d in res])
+    by_seed_orc = defaultdict(list)                                    # older json files have no oracle
+    for d in res:
+        if "final_acc_oracle" in d:
+            by_seed_orc[d["seed"]].append(d["final_acc_oracle"] * 100)
+    orc = [np.mean(v) for v in by_seed_orc.values() if len(v) == n_pairs]
+    orc = f" | oracle {np.mean(orc):.2f} ± {np.std(orc):.2f}" if orc else ""
     print(f"\n{folder}: {len(res)} pair runs | accuracy {np.mean(full):.2f} ± {np.std(full):.2f} ({len(full)} full seeds)"
-          f" | routing {route:.1f} | forgetting {forget:.4f}" if full else f"\n{folder}: {len(res)} pair runs")
+          f" | routing {route:.1f}{orc} | forgetting {forget:.4f}" if full else f"\n{folder}: {len(res)} pair runs")
     if len(sys.argv) > 1:
         for p, ds in by_pair.items():
             a = np.array([d["final_acc"] for d in ds]) * 100

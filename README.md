@@ -19,11 +19,12 @@ For every task *k*:
 | `model.py` | CLIP with one differential LoRA expert per task (random orthogonal down-projection) |
 | `source.py` | Source training, dataset distillation, anchors (cached) |
 | `adapt.py` | Anchor pairing, task loss, zero-shot loss, SAM step |
-| `routing.py` | Task bank, shared covariance, Mahalanobis routing, evaluation |
+| `routing.py` | Task bank, shared covariance, Mahalanobis routing, evaluation (with the oracle accuracy for analysis) |
 | `data.py` | Datasets, task split (alphabetical class order), 90% / 10% train / test split per class |
 | `run.sh` | Runs all domain pairs and seeds of one or more datasets |
 | `summarize.py` | Accuracy table (mean ± std over seeds) from the json files |
-| `trace.ipynb` | Step-by-step trace of one domain pair on a few images (short settings, for reading the code) |
+| `tsne.py`, `tsne.sh` | t-SNE of the test features after every task (figure of the paper) |
+| `fused/` | Fused variant: one LoRA shared by all tasks, no routing (section *Analysis of Expert Fusion*), see `fused/README.md` |
 
 ## Installation
 
@@ -36,6 +37,8 @@ pip install -r requirements.txt
 The CLIP weights (`openai/clip-vit-base-patch16`) are downloaded from Hugging Face on the first run.
 
 ## Data
+
+The datasets are available from their authors: [Office-31](https://faculty.cc.gatech.edu/~judy/domainadapt/), [Office-Home](https://www.hemanthdv.org/officeHomeDataset.html), [VisDA-2017](https://ai.bu.edu/visda-2017/) (classification track) and [DomainNet](https://ai.bu.edu/M3SDA/).
 
 Put the datasets under one folder (default `~/datasets`), one subfolder per class (`ImageFolder` layout):
 
@@ -92,7 +95,26 @@ python main.py --dataset Office31 --pairs amazon-dslr --seed 0 --runs 1 --out_di
 | `--no_osam` | one plain AdamW step instead of the SAM update |
 | `--plain_lora` | no differential branch: λ = 0 and the second query LoRA frozen in every target expert |
 
-For example `GPU=0 RUNS=5 EXTRA="--no_osam" bash run.sh Office31`.
+For example `GPU=0 RUNS=5 EXTRA="--no_osam" bash run.sh Office31`. The flags can be combined, e.g. `EXTRA="--lam_zs 0 --no_osam --plain_lora"` for the model without any of the three components.
+
+## Reproducing the paper
+
+| Result | Command |
+|---|---|
+| Main tables (5 seeds) | `GPU=0 RUNS=5 bash run.sh Office31 OfficeHome VisDA DomainNet` |
+| Ablation | `run.sh` with the flags of the table above |
+| Robustness to ρ and β (Office-31, 3 seeds) | `RUNS=3 EXTRA="--rho 0.05" bash run.sh Office31`, `RUNS=3 EXTRA="--lam_zs 1.0" bash run.sh Office31`, ... |
+| Oracle (section *Expert Routing Policy*) | no extra run: every json of the main runs contains `final_acc_oracle` |
+| t-SNE figure | `GPU=0 PAIRS=amazon-webcam bash tsne.sh Office31` |
+| Fused variant | `cd fused && GPU=0 bash run.sh Office31 OfficeHome` |
+
+Average accuracy (%) after the last task, mean ± std over five seeds:
+
+| Office-31 | Office-Home | VisDA | DomainNet |
+|---|---|---|---|
+| 92.98 ± 0.56 | 77.68 ± 0.44 | 79.40 ± 1.48 | 54.34 ± 0.26 |
+
+The numbers can differ slightly on other GPUs or library versions, since some CUDA operations are not deterministic.
 
 ## Output
 
@@ -100,8 +122,9 @@ Each (seed, pair) gives `experiments/<run>/results/<dataset>/json/seed{s}_{sourc
 
 - `final_acc`: average accuracy over all tasks after the last task, without task identifier;
 - `final_routing`: share of test images routed to the expert of their own task;
+- `final_acc_oracle`: average accuracy when the true task identifier selects the expert, which predicts among all classes seen so far (analysis only; the identifier is not available in the setting of the paper);
 - `forgetting`: average forgetting;
-- `results`, `routing`: accuracy and routing matrices (row = after task *i*, column = test task *j*).
+- `results`, `routing`, `results_oracle`: accuracy, routing and oracle matrices (row = after task *i*, column = test task *j*).
 
 Target labels are used only for these test metrics.
 

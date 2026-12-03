@@ -18,3 +18,7 @@ venv/
 Thumbs.db
 trace_out/
 trace_cache/
+tsne_out/
+
+# Local notebook (not released)
+trace.ipynb

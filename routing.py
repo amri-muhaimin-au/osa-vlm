@@ -37,7 +37,9 @@ def route(z, bank):
 
 @torch.no_grad()
 def evaluate(model, loader, true_task, task_classes, seen, bank):
-    # Test images of one task: accuracy (Eq. 21) and share of images routed to the expert of their own task.
+    # Test images of one task: accuracy (Eq. 21), share of images routed to the expert of their own task, and the
+    # oracle accuracy (analysis only, Section "Expert Routing Policy"): the expert of the true task, given by the task
+    # identifier, predicts among all classes seen so far. The routed prediction does not depend on the oracle.
     model.eval()
     n_exp = bank["mu"].shape[0]
     seen_t = torch.tensor(seen, device=dev)
@@ -45,20 +47,27 @@ def evaluate(model, loader, true_task, task_classes, seen, bank):
     for e in range(n_exp):                                         # the text LoRA belongs to the expert too
         set_active_task(model, e)
         texts.append(model.text_features(seen_t))
-    correct = routed = total = 0
+    correct = routed = correct_oracle = total = 0
     for x, y in loader:
         x, y = x.to(dev), y.to(dev)
         set_lora_enabled(model, False)
         k_hat = route(model.image_features(x).float(), bank)
         set_lora_enabled(model, True)
         pred = torch.empty_like(y)
+        oracle_logits = None
         for e in k_hat.unique().tolist():                          # each routed expert predicts within its task
             set_active_task(model, e)
             logits = model.logits_from_features(model.image_features(x), texts[e])
             cls = torch.tensor(task_classes[e], device=dev)
             pick = k_hat == e
             pred[pick] = cls[logits[pick][:, cls].argmax(1)]
+            if e == true_task:
+                oracle_logits = logits
+        if oracle_logits is None:                                  # true expert not routed in this batch
+            set_active_task(model, true_task)
+            oracle_logits = model.logits_from_features(model.image_features(x), texts[true_task])
         correct += (pred == y).sum().item()
         routed += (k_hat == true_task).sum().item()
+        correct_oracle += (seen_t[oracle_logits.argmax(1)] == y).sum().item()
         total += len(y)
-    return correct / total, routed / total
+    return correct / total, routed / total, correct_oracle / total

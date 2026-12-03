@@ -12,3 +12,4 @@ safetensors==0.8.0
 numpy==2.5.2
 pillow==12.3.0
 scikit-learn>=1.4
+matplotlib>=3.8
